@@ -6,9 +6,8 @@ cd "$SCRIPT_DIR"
 
 APP_NAME="ActivityBar"
 SCHEME="ActivityBar"
-DMG_NAME="ActivityBar.dmg"
 BUILD_DIR="build"
-STAGE_DIR="$BUILD_DIR/dmg-stage"
+DMG_BUILDER="$HOME/Projects/dmg-builder/build-dmg.sh"
 
 echo "==> Regenerating Xcode project..."
 xcodegen generate
@@ -26,22 +25,4 @@ if [ ! -d "$APP_PATH" ]; then
     exit 1
 fi
 
-echo "==> Staging DMG contents..."
-rm -rf "$STAGE_DIR"
-mkdir -p "$STAGE_DIR"
-cp -R "$APP_PATH" "$STAGE_DIR/"
-ln -s /Applications "$STAGE_DIR/Applications"
-
-echo "==> Creating DMG..."
-rm -f "$BUILD_DIR/$DMG_NAME"
-hdiutil create "$BUILD_DIR/$DMG_NAME" \
-    -volname "$APP_NAME" \
-    -srcfolder "$STAGE_DIR" \
-    -format UDZO \
-    -fs HFS+ \
-    -ov
-
-rm -rf "$STAGE_DIR"
-
-echo "==> Done: $BUILD_DIR/$DMG_NAME"
-ls -lh "$BUILD_DIR/$DMG_NAME"
+"$DMG_BUILDER" "$APP_NAME" "$APP_PATH" "$BUILD_DIR/$APP_NAME.dmg"
