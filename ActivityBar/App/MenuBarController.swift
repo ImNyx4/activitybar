@@ -11,7 +11,7 @@ final class MenuBarController {
     init() {
         viewModel = SystemViewModel()
 
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem = NSStatusBar.system.statusItem(withLength: 155)
         popover = NSPopover()
 
         popover.contentSize = NSSize(width: 320, height: 480)
@@ -20,6 +20,7 @@ final class MenuBarController {
 
         if let button = statusItem.button {
             button.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .regular)
+            button.alignment = .center
             button.title = "AB —"
             button.action = #selector(togglePopover(_:))
             button.target = self

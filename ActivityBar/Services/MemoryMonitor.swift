@@ -28,21 +28,31 @@ final class MemoryMonitorService {
         let compressed = UInt64(stats.compressor_page_count) * pageSize
         let internal_ = UInt64(stats.internal_page_count) * pageSize
 
-        let cached = external + purgeable
-        let available = free + speculative + cached
+        // Activity Monitor formula: speculative is a subset of free, not additive.
+        // Purgeable pages are in RAM — they count as "used".
+        let available = free + external - speculative
         let used = total > available ? total - available : 0
-        let appMemory = internal_ - purgeable
+        let appMemory = internal_ > purgeable ? internal_ - purgeable : 0
 
-        let pct = total > 0 ? Int((Double(used) / Double(total)) * 100) : 0
-        let pressure: MemoryPressure
-        if pct > 90 { pressure = .critical }
-        else if pct > 75 { pressure = .warning }
-        else { pressure = .normal }
+        // Use kern.memorystatus_level for real OS-level pressure
+        let pressure = Self.readMemoryPressure()
 
         return MemoryUsage(
             total: total, used: used, free: total - used,
             app: appMemory, wired: wired, compressed: compressed,
             pressure: pressure
         )
+    }
+
+    private static func readMemoryPressure() -> MemoryPressure {
+        var level: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        if sysctlbyname("kern.memorystatus_level", &level, &size, nil, 0) == 0 {
+            let pressurePct = 100 - Int(level)
+            if pressurePct > 90 { return .critical }
+            if pressurePct > 50 { return .warning }
+            return .normal
+        }
+        return .normal
     }
 }
